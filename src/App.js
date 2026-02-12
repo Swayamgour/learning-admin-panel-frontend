@@ -1,24 +1,37 @@
-import logo from './logo.svg';
-import './App.css';
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+
+import LoginPage from './pages/LoginPage';
+import DashboardLayout from './pages/DashboardLayout';
+
+import Home from './pages/Home';
+import AddAdmin from './pages/AddAdmin';
+import AddManager from './pages/AddManager';
+import AddListing from './pages/AddListing';
+
+import { Toaster } from 'react-hot-toast';
 
 function App() {
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
-    </div>
+    <>
+      <Toaster />
+      <Router>
+        <Routes>
+          {/* <Route path="/" element={<Navigate to="/login" />} /> */}
+          <Route path="/" element={<LoginPage />} />
+
+          {/* ✅ Dashboard Layout with Nested Routes */}
+          <Route path="/dashboard" element={<DashboardLayout />}>
+            <Route index element={<Home />} />
+            <Route path="home" element={<Home />} />
+            <Route path="add-admin" element={<AddAdmin />} />
+            <Route path="add-manager" element={<AddManager />} />
+            <Route path="add-listing" element={<AddListing />} />
+          </Route>
+
+        </Routes>
+      </Router>
+    </>
   );
 }
 
