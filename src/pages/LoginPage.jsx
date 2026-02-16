@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   FaEnvelope,
   FaLock,
-  FaPhone,
+  FaPhoneAlt ,
   FaGoogle,
   FaFacebookF,
   FaGithub,
@@ -16,7 +16,7 @@ import { FiUser } from 'react-icons/fi';
 import styles from '../style/LoginPage.module.css';
 
 import { MdCall } from "react-icons/md";
-import { useLoginMutation } from '../Redux/api';
+import { useGetMeQuery, useLoginMutation } from '../Redux/api';
 import toast from 'react-hot-toast';
 
 const LoginPage = () => {
@@ -108,12 +108,12 @@ const LoginPage = () => {
 
     let data = await login(loginPayload)
 
-    console.log(data?.data?.token)
+    // console.log(data?.data?.token)
 
     if (data?.data) {
       toast.success("Login Successfully")
-      localStorage.setItem("token", data?.data?.token)
-      navigate('/dashboard')
+      // localStorage.setItem("token", data?.data?.token)
+      navigate('/')
 
 
     } else {
@@ -164,6 +164,18 @@ const LoginPage = () => {
     }
   };
 
+  const token = localStorage.getItem("token");
+
+  const { data , isLoading:loading } = useGetMeQuery(undefined, {
+    skip: !token, // token nahi hai to API call mat karo
+  });
+
+  useEffect(() => {
+    if (data) {
+      navigate("/"); // ya "/home"
+    }
+  }, [data, navigate]);
+
   const getInputType = () => {
     if (formData.loginType === 'email') return 'email';
     return 'tel';
@@ -179,6 +191,8 @@ const LoginPage = () => {
       <FaEnvelope className={styles.inputIcon} /> :
       <MdCall className={styles.inputIcon} />;
   };
+
+  if (loading) return <div>Checking login...</div>;
 
   return (
     <div className={styles.loginContainer}>
@@ -279,7 +293,7 @@ const LoginPage = () => {
             )}
           </div>
 
-          <div className={styles.rememberMe}>
+          {/* <div className={styles.rememberMe}>
             <input
               type="checkbox"
               id="rememberMe"
@@ -292,7 +306,7 @@ const LoginPage = () => {
             <label htmlFor="rememberMe" className={styles.rememberLabel}>
               Remember me
             </label>
-          </div>
+          </div> */}
 
           <button
             type="submit"

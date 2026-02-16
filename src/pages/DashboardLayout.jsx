@@ -15,7 +15,9 @@ import {
     FaThLarge
 } from 'react-icons/fa';
 import styles from '../style/DashboardLayout.module.css';
-import { useGetAllUsersQuery } from '../Redux/api';
+import { useGetMeQuery } from '../Redux/api';
+// import { useGetAllUsersQuery } from '../Redux/api';
+
 
 const DashboardLayout = () => {
     const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -23,33 +25,30 @@ const DashboardLayout = () => {
     const location = useLocation();
     const navigate = useNavigate();
 
-    // const navItems = [
-    //     { path: '/home', icon: <FaHome />, label: 'Home', sublabel: 'Dashboard Overview' },
-    //     { path: '/add-admin', icon: <FaUserPlus />, label: 'Add Admin', sublabel: 'Create new admin' },
-    //     { path: '/add-manager', icon: <FaUserTie />, label: 'Add Manager', sublabel: 'Add new manager' },
-    //     { path: '/add-listing', icon: <FaClipboardList />, label: 'Add Listing', sublabel: 'Create new listing' },
-    // ];
+
+    const { data } = useGetMeQuery()
+
 
     const navItems = [
-        { path: '/Dashboard', icon: <FaHome />, label: 'Home', sublabel: 'Dashboard Overview' },
-        { path: '/dashboard/add-admin', icon: <FaUserPlus />, label: 'Add Admin', sublabel: 'Create new admin' },
-        // { path: '/dashboard/add-manager', icon: <FaUserTie />, label: 'Add Manager', sublabel: 'Add new manager' },
-        { path: '/dashboard/add-listing', icon: <FaClipboardList />, label: 'Add Listing', sublabel: 'Create new listing' },
+        { path: '/', icon: <FaHome />, label: 'Home', sublabel: 'Dashboard Overview' },
+        { path: '/add-admin', icon: <FaUserPlus />, label: 'Role Management', sublabel: 'Create new admin' },
+        // { path: '/add-manager', icon: <FaUserTie />, label: 'Add Manager', sublabel: 'Add new manager' },
+        // { path: '/add-listing', icon: <FaClipboardList />, label: 'Add Listing', sublabel: 'Create new listing' },
+        { path: '/Permission-Management', icon: <FaClipboardList />, label: 'Permission Management', sublabel: 'Create new listing' },
+        { path: '/Plan-Management', icon: <FaClipboardList />, label: 'Plan Management', sublabel: 'Create new listing' },
+        { path: '/User-Management', icon: <FaClipboardList />, label: 'User Management', sublabel: 'Create new listing' },
+        // { path: '/Add-Admin-create', icon: <FaClipboardList />, label: 'User Management', sublabel: 'Create new listing' },
     ];
 
 
-    const { data } = useGetAllUsersQuery()
-
-
-    console.log(data)
-
-    console.log(data)
 
 
     const handleLogout = () => {
         // Clear token/session
         localStorage.removeItem('token');
-        navigate('/');
+        navigate('/login');
+        window.location.reload();
+
     };
 
     const toggleSidebar = () => {
@@ -94,8 +93,8 @@ const DashboardLayout = () => {
                             <FaUser />
                         </div>
                         <div className={styles.userInfo}>
-                            <span className={styles.userName}>John Doe</span>
-                            <span className={styles.userRole}>Super Admin</span>
+                            <span className={styles.userName}>{data?.data?.user?.name}</span>
+                            <span className={styles.userRole}>{data?.data?.user?.name}</span>
                         </div>
                     </div>
                     <button
@@ -178,17 +177,7 @@ const DashboardLayout = () => {
 
                 {/* Main Content Area */}
                 <main className={`${styles.content} ${!isSidebarOpen ? styles.contentExpanded : ''}`}>
-                    {/* <div className={styles.contentHeader}>
-                        <h1 className={styles.pageTitle}>
-                            {navItems.find(item => item.path === location.pathname)?.label || 'Dashboard'}
-                        </h1>
-                        <button
-                            className={styles.desktopMenuButton}
-                            onClick={toggleSidebar}
-                        >
-                            {isSidebarOpen ? <FaTimes /> : <FaBars />}
-                        </button>
-                    </div> */}
+
                     <div className={styles.contentInner}>
                         <Outlet />
                     </div>

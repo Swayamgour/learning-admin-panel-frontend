@@ -10,6 +10,12 @@ import AddManager from './pages/AddManager';
 import AddListing from './pages/AddListing';
 
 import { Toaster } from 'react-hot-toast';
+import AuthRoute from './Components/AuthRoute';
+import PermissionManagement from './pages/premission/PermissionManagement';
+import PlanManagement from './pages/PlanManagement';
+import UserManagement from './pages/users/UserManagement';
+import AdminManagerManagement from './pages/admin-manager/AdminManagerManagement';
+import CreateAdminManagerPage from './pages/admin-manager/CreateAdminManager';
 
 function App() {
   return (
@@ -18,15 +24,50 @@ function App() {
       <Router>
         <Routes>
           {/* <Route path="/" element={<Navigate to="/login" />} /> */}
-          <Route path="/" element={<LoginPage />} />
+          <Route path="/login" element={<LoginPage />} />
 
           {/* ✅ Dashboard Layout with Nested Routes */}
-          <Route path="/dashboard" element={<DashboardLayout />}>
-            <Route index element={<Home />} />
-            <Route path="home" element={<Home />} />
-            <Route path="add-admin" element={<AddAdmin />} />
-            <Route path="add-manager" element={<AddManager />} />
-            <Route path="add-listing" element={<AddListing />} />
+
+          <Route path="/" element={
+            <AuthRoute>
+              <DashboardLayout />
+            </AuthRoute>
+          }>
+            <Route index element={
+              <AuthRoute>
+                <Home />
+              </AuthRoute>
+            } />
+            <Route path="home" element={<AuthRoute>
+              <Home />
+            </AuthRoute>
+            } />
+            {/* <Route path="add-admin" element={<AddAdmin />} /> */}
+            <Route path="add-admin" element={<AuthRoute>
+              <AdminManagerManagement />
+            </AuthRoute>
+            } />
+            <Route path="add-manager" element={<AuthRoute>
+              <AddManager />
+            </AuthRoute>
+            } />
+            <Route path="add-listing" element={<AuthRoute>
+              <AddListing />
+            </AuthRoute>
+            } />
+            <Route path="Permission-Management" element={<AuthRoute>
+              <PermissionManagement />
+            </AuthRoute>
+            } />
+            <Route path="Plan-Management" element={<AuthRoute>
+              <PlanManagement />
+            </AuthRoute>
+            } />
+            <Route path="User-Management" element={<AuthRoute>
+              <UserManagement />
+            </AuthRoute>
+            } />
+            
           </Route>
 
         </Routes>

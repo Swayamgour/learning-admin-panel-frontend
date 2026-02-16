@@ -1,6 +1,8 @@
 import React from 'react';
 import { FaUsers, FaChartLine, FaShoppingCart, FaDollarSign } from 'react-icons/fa';
 import styles from '../style/Home.module.css';
+import { useGetAdminDashboardQuery, useGetInstructorDashboardQuery, useGetMeQuery, useGetStudentDashboardQuery } from '../Redux/api';
+
 
 const Home = () => {
     const stats = [
@@ -17,10 +19,20 @@ const Home = () => {
         { user: 'Sarah Wilson', action: 'changed settings', time: '2 hours ago' },
     ];
 
+    const { data } = useGetMeQuery()
+
+    const { data: admin } = useGetAdminDashboardQuery()
+    const { data: inst } = useGetInstructorDashboardQuery()
+    const { data: stud } = useGetStudentDashboardQuery()
+
+    console.log(admin, inst, stud)
+
+
+
     return (
         <div className={styles.homeContainer}>
             <div className={styles.welcomeSection}>
-                <h2 className={styles.welcomeTitle}>Welcome back, Admin! 👋</h2>
+                <h2 className={styles.welcomeTitle}>Welcome back, {data?.data?.user?.name}! 👋</h2>
                 <p className={styles.welcomeSubtitle}>Here's what's happening with your platform today.</p>
             </div>
 

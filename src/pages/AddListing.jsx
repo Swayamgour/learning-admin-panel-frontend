@@ -1,10 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
     FaPlusCircle,
-    FaImage,
-    FaTag,
-    FaDollarSign,
-    FaAlignLeft,
     FaUsers,
     FaUserTie,
     FaEye,
@@ -12,420 +8,690 @@ import {
     FaTrash,
     FaFilter,
     FaSearch,
-    FaSortAmountDown
+    FaSyncAlt,
+    FaCheckCircle,
+    FaTimesCircle,
+    FaEnvelope,
+    FaPhoneAlt ,
+    FaCalendarAlt,
+    FaShieldAlt,
+    FaKey,
+    FaUserCog,
+    FaUserCircle,
+    FaIdCard,
+    FaBuilding,
+    FaMapMarkerAlt,
+    FaGlobe,
+    FaStar,
+    FaClock,
+    FaBan,
+    FaLock,
+    FaUnlock,
+    FaUserCheck,
+    FaUserClock
 } from 'react-icons/fa';
+import { MdAdminPanelSettings, MdSupervisorAccount, MdEmail, MdPhone, MdVerified, MdPending } from "react-icons/md";
+import { BsThreeDotsVertical, BsGridFill, BsListUl } from "react-icons/bs";
+import { HiOutlineDotsVertical } from "react-icons/hi";
+import { IoMdMore } from "react-icons/io";
 import styles from '../style/AddListing.module.css';
-import { useGetAllUsersQuery } from '../Redux/api';
+import {
+    useGetAllAdminsManagersQuery,
+    useAssignUserPermissionsMutation,
+    useGetAllPermissionsQuery
+} from '../Redux/api';
+import toast from 'react-hot-toast';
 
 const AddListing = () => {
-    const [formData, setFormData] = useState({
-        title: '',
-        category: '',
-        price: '',
-        description: '',
-        images: []
-    });
-
-    const [activeTab, setActiveTab] = useState('all'); // 'all', 'admin', 'manager'
-    const [listings, setListings] = useState([]);
+    // ============ STATE MANAGEMENT ============
+    const [activeTab, setActiveTab] = useState('all');
     const [searchTerm, setSearchTerm] = useState('');
-    const [filteredListings, setFilteredListings] = useState([]);
-    const [stats, setStats] = useState({
-        total: 0,
-        admin: 0,
-        manager: 0
-    });
+    const [selectedUser, setSelectedUser] = useState(null);
+    const [showPermissionsModal, setShowPermissionsModal] = useState(false);
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [userToDelete, setUserToDelete] = useState(null);
+    const [selectedPermissions, setSelectedPermissions] = useState([]);
+    const [deniedPermissions, setDeniedPermissions] = useState([]);
+    const [viewMode, setViewMode] = useState('card'); // 'card' or 'table'
+    const [sortBy, setSortBy] = useState('name');
+    const [sortOrder, setSortOrder] = useState('asc');
+    const [filterRole, setFilterRole] = useState('all');
+    const [filterStatus, setFilterStatus] = useState('all');
+    const [showFilters, setShowFilters] = useState(false);
+    const [expandedCard, setExpandedCard] = useState(null);
+    const [activeDropdown, setActiveDropdown] = useState(null);
 
-    const { data, isLoading, isError } = useGetAllUsersQuery();
+    // ============ API HOOKS ============
+    const {
+        data: usersData,
+        isLoading,
+        isError,
+        refetch
+    } = useGetAllAdminsManagersQuery();
 
-    // Transform API data to match your listings format
-    useEffect(() => {
-        if (data) {
-            // Combine admins and managers
-            const allAdminsAndManagers = [
-                ...(data.admins || []).map(admin => ({
-                    id: admin._id,
-                    title: `${admin.name} (Admin)`,
-                    category: admin.role,
-                    price: 0, // You can customize this based on your needs
-                    addedBy: 'admin',
-                    addedByName: admin.name,
-                    date: new Date().toISOString().split('T')[0], // Or use createdAt if available
-                    status: 'active',
-                    views: Math.floor(Math.random() * 1000),
-                    description: admin.email,
-                    email: admin.email,
-                    phone: admin.phone,
-                    role: admin.role,
-                    permissions: admin.permissions
-                })),
-                ...(data.managers || []).map(manager => ({
-                    id: manager._id,
-                    title: `${manager.name} (Manager)`,
-                    category: manager.role,
-                    price: 0, // You can customize this based on your needs
-                    addedBy: 'manager',
-                    addedByName: manager.name,
-                    date: new Date().toISOString().split('T')[0], // Or use createdAt if available
-                    status: 'active',
-                    views: Math.floor(Math.random() * 1000),
-                    description: manager.email,
-                    email: manager.email,
-                    phone: manager.phone,
-                    role: manager.role,
-                    permissions: manager.permissions
-                }))
-            ];
 
-            setListings(allAdminsAndManagers);
-            setFilteredListings(allAdminsAndManagers);
+    // const { data: permissiion } = useGetAllPermissionsQuery()
 
-            // Calculate stats
-            const adminCount = data.admins?.length || 0;
-            const managerCount = data.managers?.length || 0;
+    // console.log(permissiion)
 
-            setStats({
-                total: adminCount + managerCount,
-                admin: adminCount,
-                manager: managerCount
-            });
+    const { data: permissionsData } = useGetAllPermissionsQuery();
+    const [assignPermissions, { isLoading: isAssigning }] = useAssignUserPermissionsMutation();
+
+    // ============ DATA PROCESSING ============
+    const users = usersData?.data?.users || [];
+    const permissions = permissionsData?.permissions || [];
+
+    // Group permissions by module
+    const groupedPermissions = permissions.reduce((acc, perm) => {
+        if (!acc[perm.module]) {
+            acc[perm.module] = [];
         }
-    }, [data]);
+        acc[perm.module].push(perm);
+        return acc;
+    }, {});
 
-    // Filter listings based on active tab and search term
-    useEffect(() => {
-        let filtered = listings;
+    // ============ FILTERING & SORTING LOGIC ============
+    const getFilteredAndSortedUsers = () => {
+        // let filtered = users;
+        let filtered = [...(users || [])];
 
-        if (activeTab !== 'all') {
-            filtered = filtered.filter(listing => listing.addedBy === activeTab);
+
+        // console.log(users)
+
+        // Filter by role tab
+        if (activeTab === 'admin') {
+            filtered = filtered?.filter(user => user.role?.key === 'admin');
+        } else if (activeTab === 'manager') {
+            filtered = filtered?.filter(user => user.role?.key === 'manager');
         }
 
-        if (searchTerm) {
-            filtered = filtered.filter(listing =>
-                listing.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                listing.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                listing.addedByName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                listing.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                (listing.phone && listing.phone.toLowerCase().includes(searchTerm.toLowerCase()))
+        // Additional filters
+        if (filterRole !== 'all') {
+            filtered = filtered?.filter(user => user.role?.key === filterRole);
+        }
+
+        if (filterStatus !== 'all') {
+            filtered = filtered?.filter(user =>
+                filterStatus === 'active' ? user.isActive !== false : user.isActive === false
             );
         }
 
-        setFilteredListings(filtered);
-    }, [activeTab, searchTerm, listings]);
+        // Search filter
+        if (searchTerm) {
+            filtered = filtered?.filter(user =>
+                user.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                user.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                user.phone?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                user.role?.name?.toLowerCase().includes(searchTerm.toLowerCase())
+            );
+        }
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
+        // Sorting
+        filtered?.sort((a, b) => {
+            let valA, valB;
 
-        const newListing = {
-            id: listings.length + 1,
-            title: formData.title,
-            category: formData.category,
-            price: formData.price,
-            addedBy: 'admin',
-            addedByName: 'Current User',
-            date: new Date().toISOString().split('T')[0],
-            status: 'pending',
-            views: 0,
-            description: formData.description
-        };
+            switch (sortBy) {
+                case 'name':
+                    valA = a.name?.toLowerCase() || '';
+                    valB = b.name?.toLowerCase() || '';
+                    break;
+                case 'email':
+                    valA = a.email?.toLowerCase() || '';
+                    valB = b.email?.toLowerCase() || '';
+                    break;
+                case 'role':
+                    valA = a.role?.key || '';
+                    valB = b.role?.key || '';
+                    break;
+                case 'date':
+                    valA = new Date(a.createdAt) || 0;
+                    valB = new Date(b.createdAt) || 0;
+                    break;
+                case 'permissions':
+                    valA = a.customPermissions?.length || 0;
+                    valB = b.customPermissions?.length || 0;
+                    break;
+                default:
+                    valA = a.name?.toLowerCase() || '';
+                    valB = b.name?.toLowerCase() || '';
+            }
 
-        setListings(prev => [newListing, ...prev]);
+            if (sortOrder === 'asc') {
+                return valA > valB ? 1 : -1;
+            } else {
+                return valA < valB ? 1 : -1;
+            }
+        });
 
-        // Update stats
-        setStats(prev => ({
-            total: prev.total + 1,
-            admin: prev.admin + 1,
-            manager: prev.manager
-        }));
+        return filtered;
+    };
 
-        console.log('Listing added:', newListing);
-        alert('Listing created successfully!');
+    const filteredUsers = getFilteredAndSortedUsers();
 
-        // Reset form
-        setFormData({
-            title: '',
-            category: '',
-            price: '',
-            description: '',
-            images: []
+    // ============ STATISTICS ============
+    const stats = {
+        total: users.length,
+        admin: users.filter(u => u.role?.key === 'admin').length,
+        manager: users.filter(u => u.role?.key === 'manager').length,
+        active: users.filter(u => u.isActive !== false).length,
+        inactive: users.filter(u => u.isActive === false).length,
+        newThisMonth: users.filter(u => {
+            const date = new Date(u.createdAt);
+            const now = new Date();
+            return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
+        }).length
+    };
+
+    // ============ PERMISSION HANDLERS ============
+    const handleEditPermissions = (user) => {
+        setSelectedUser(user);
+        setSelectedPermissions(user.customPermissions?.map(p => p._id) || []);
+        setDeniedPermissions(user.deniedPermissions?.map(p => p._id) || []);
+        setShowPermissionsModal(true);
+        setActiveDropdown(null);
+    };
+
+    const handlePermissionToggle = (permissionId) => {
+        setSelectedPermissions(prev => {
+            if (prev.includes(permissionId)) {
+                return prev.filter(id => id !== permissionId);
+            } else {
+                return [...prev, permissionId];
+            }
+        });
+
+        if (deniedPermissions.includes(permissionId)) {
+            setDeniedPermissions(prev => prev.filter(id => id !== permissionId));
+        }
+    };
+
+    const handleDeniedToggle = (permissionId) => {
+        setDeniedPermissions(prev => {
+            if (prev.includes(permissionId)) {
+                return prev.filter(id => id !== permissionId);
+            } else {
+                return [...prev, permissionId];
+            }
+        });
+
+        if (selectedPermissions.includes(permissionId)) {
+            setSelectedPermissions(prev => prev.filter(id => id !== permissionId));
+        }
+    };
+
+    const handleSavePermissions = async () => {
+        try {
+            await assignPermissions({
+                id: selectedUser._id,
+                customPermissions: selectedPermissions,
+                deniedPermissions: deniedPermissions
+            }).unwrap();
+
+            toast.success('Permissions updated successfully!');
+            setShowPermissionsModal(false);
+            refetch();
+        } catch (error) {
+            toast.error(error.data?.message || 'Failed to update permissions');
+        }
+    };
+
+    // ============ DELETE HANDLER ============
+    const handleDeleteClick = (user) => {
+        setUserToDelete(user);
+        setShowDeleteModal(true);
+        setActiveDropdown(null);
+    };
+
+    const handleConfirmDelete = async () => {
+        try {
+            // await deleteUser(userToDelete._id).unwrap();
+            toast.success(`${userToDelete.name} has been deleted successfully!`);
+            setShowDeleteModal(false);
+            setUserToDelete(null);
+            refetch();
+        } catch (error) {
+            toast.error(error.data?.message || 'Failed to delete user');
+        }
+    };
+
+    // ============ TOGGLE STATUS ============
+    const handleToggleStatus = (user) => {
+        toast.success(`${user.name} status updated!`);
+        // Implement actual status toggle API
+    };
+
+    // ============ GET ROLE ICON ============
+    const getRoleIcon = (role) => {
+        switch (role?.key) {
+            case 'admin':
+                return <MdAdminPanelSettings />;
+            case 'manager':
+                return <MdSupervisorAccount />;
+            default:
+                return <FaUserCircle />;
+        }
+    };
+
+    // ============ GET ROLE COLOR ============
+    const getRoleColor = (role) => {
+        switch (role?.key) {
+            case 'admin':
+                return '#10b981';
+            case 'manager':
+                return '#f59e0b';
+            default:
+                return '#64748b';
+        }
+    };
+
+    // ============ GET ROLE GRADIENT ============
+    const getRoleGradient = (role) => {
+        switch (role?.key) {
+            case 'admin':
+                return 'linear-gradient(135deg, #10b981 0%, #34d399 100%)';
+            case 'manager':
+                return 'linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%)';
+            default:
+                return 'linear-gradient(135deg, #64748b 0%, #94a3b8 100%)';
+        }
+    };
+
+    // ============ GET INITIALS ============
+    const getInitials = (name) => {
+        return name?.charAt(0).toUpperCase() || 'U';
+    };
+
+    // ============ FORMAT DATE ============
+    const formatDate = (date) => {
+        return new Date(date).toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric'
         });
     };
 
-    const handleDeleteListing = (id) => {
-        if (window.confirm('Are you sure you want to delete this listing?')) {
-            const deletedListing = listings.find(l => l.id === id);
-
-            setListings(prev => prev.filter(listing => listing.id !== id));
-
-            // Update stats
-            setStats(prev => ({
-                total: prev.total - 1,
-                admin: deletedListing.addedBy === 'admin' ? prev.admin - 1 : prev.admin,
-                manager: deletedListing.addedBy === 'manager' ? prev.manager - 1 : prev.manager
-            }));
-
-            alert('Listing deleted successfully!');
-        }
-    };
-
-    const handleStatusChange = (id, newStatus) => {
-        setListings(prev =>
-            prev.map(listing =>
-                listing.id === id ? { ...listing, status: newStatus } : listing
-            )
-        );
-    };
-
-    const getStatusColor = (status) => {
-        switch (status) {
-            case 'active': return '#10b981';
-            case 'pending': return '#f59e0b';
-            case 'rejected': return '#ef4444';
-            default: return '#6b7280';
-        }
-    };
-
+    // ============ LOADING STATE ============
     if (isLoading) {
         return (
             <div className={styles.container}>
                 <div className={styles.header}>
-                    <FaPlusCircle className={styles.headerIcon} />
+                    <div className={styles.headerIcon}>
+                        <MdAdminPanelSettings />
+                    </div>
                     <div>
-                        <h1>Manage Listings</h1>
-                        <p>Create and manage product/service listings</p>
+                        <h1>Admin & Manager Management</h1>
+                        <p>View and manage all administrator accounts</p>
                     </div>
                 </div>
-                <div className={styles.loading}>
-                    Loading data...
+                <div className={styles.loadingState}>
+                    <div className={styles.spinner}></div>
+                    <p>Loading users...</p>
                 </div>
             </div>
         );
     }
 
+    // ============ ERROR STATE ============
     if (isError) {
         return (
             <div className={styles.container}>
                 <div className={styles.header}>
-                    <FaPlusCircle className={styles.headerIcon} />
+                    <div className={styles.headerIcon}>
+                        <MdAdminPanelSettings />
+                    </div>
                     <div>
-                        <h1>Manage Listings</h1>
-                        <p>Create and manage product/service listings</p>
+                        <h1>Admin & Manager Management</h1>
+                        <p>View and manage all administrator accounts</p>
                     </div>
                 </div>
-                <div className={styles.error}>
-                    Error loading data. Please try again.
+                <div className={styles.errorState}>
+                    <FaTimesCircle size={48} color="#ef4444" />
+                    <h3>Failed to load users</h3>
+                    <p>Please try again later</p>
+                    <button onClick={refetch} className={styles.retryBtn}>
+                        <FaSyncAlt /> Retry
+                    </button>
                 </div>
             </div>
         );
     }
 
+    // ============ MAIN RENDER ============
     return (
         <div className={styles.container}>
+            {/* ============ HEADER ============ */}
             <div className={styles.header}>
-                <FaPlusCircle className={styles.headerIcon} />
+
                 <div>
-                    <h1>Manage Listings</h1>
-                    <p>Create and manage product/service listings</p>
+                    <h1>Admin & Manager Management</h1>
+                    <p>View and manage all administrator accounts</p>
                 </div>
+
             </div>
 
-            {/* Stats Cards */}
-            <div className={styles.statsSection}>
-                <div
-                    className={`${styles.statCard} ${activeTab === 'all' ? styles.activeStatCard : ''}`}
-                    onClick={() => setActiveTab('all')}
-                    style={{ cursor: 'pointer' }}
-                >
-                    <div className={styles.statIcon} style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
-                        <FaPlusCircle />
-                    </div>
-                    <div className={styles.statContent}>
-                        <h3>{data?.admins?.length + data?.managers?.length || 0}</h3>
-                        <p>Total Listings</p>
-                    </div>
-                </div>
+            {/* ============ STATS CARDS ============ */}
 
-                <div
-                    className={`${styles.statCard} ${activeTab === 'admin' ? styles.activeStatCard : ''}`}
-                    onClick={() => setActiveTab('admin')}
-                    style={{ cursor: 'pointer' }}
-                >
-                    <div className={styles.statIcon} style={{ background: 'linear-gradient(135deg, #10b981 0%, #34d399 100%)' }}>
-                        <FaUsers />
-                    </div>
-                    <div className={styles.statContent}>
-                        <h3>{data?.admins?.length || 0}</h3>
-                        <p>Admin Listings</p>
-                    </div>
-                </div>
 
-                <div
-                    className={`${styles.statCard} ${activeTab === 'manager' ? styles.activeStatCard : ''}`}
-                    onClick={() => setActiveTab('manager')}
-                    style={{ cursor: 'pointer' }}
-                >
-                    <div className={styles.statIcon} style={{ background: 'linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%)' }}>
-                        <FaUserTie />
-                    </div>
-                    <div className={styles.statContent}>
-                        <h3>{data?.managers?.length || 0}</h3>
-                        <p>Manager Listings</p>
-                    </div>
-                </div>
+            {/* ============ FILTER BAR ============ */}
+
+
+            {/* ============ RESULTS COUNT ============ */}
+            <div className={styles.resultsCount}>
+                <span>Showing <strong>{filteredUsers.length}</strong> of <strong>{users.length}</strong> accounts</span>
+                {searchTerm && (
+                    <button className={styles.clearSearchBtn} onClick={() => setSearchTerm('')}>
+                        Clear Search
+                    </button>
+                )}
             </div>
 
-            <div className={styles.mainContent}>
-                {/* Right Column - Listings Table */}
-                <div className={styles.rightColumn}>
-                    <div className={styles.listingsSection}>
-                        <div className={styles.listingsHeader}>
-                            <h2 className={styles.sectionTitle}>
-                                {activeTab === 'all' ? 'All' : activeTab === 'admin' ? 'Admin' : 'Manager'} Listings
-                                <span className={styles.badge}>{filteredListings.length}</span>
-                            </h2>
-
-                            <div className={styles.controls}>
-                                <div className={styles.searchBox}>
-                                    <FaSearch className={styles.searchIcon} />
-                                    <input
-                                        type="text"
-                                        placeholder="Search listings..."
-                                        value={searchTerm}
-                                        onChange={(e) => setSearchTerm(e.target.value)}
-                                        className={styles.searchInput}
-                                    />
-                                </div>
-
-                                <div className={styles.filterGroup}>
-                                    <FaFilter className={styles.filterIcon} />
-                                    <select
-                                        className={styles.filterSelect}
-                                        onChange={(e) => setActiveTab(e.target.value)}
-                                        value={activeTab}
-                                    >
-                                        <option value="all">All Listings</option>
-                                        <option value="admin">Admin Listings</option>
-                                        <option value="manager">Manager Listings</option>
-                                    </select>
-                                </div>
-                            </div>
+            {/* ============ CARD GRID VIEW ============ */}
+            {viewMode === 'card' ? (
+                <div className={styles.cardGrid}>
+                    {filteredUsers.length === 0 ? (
+                        <div className={styles.emptyState}>
+                            <FaUsers size={64} color="#94a3b8" />
+                            <h3>No accounts found</h3>
+                            <p>Try adjusting your search or filters</p>
                         </div>
+                    ) : (
+                        filteredUsers.map(user => (
+                            <div
+                                key={user._id}
+                                className={`${styles.userCard} ${expandedCard === user._id ? styles.expanded : ''}`}
+                            >
+                                {/* Card Header */}
+                                <div className={styles.cardHeader}>
+                                    <div className={styles.cardHeaderLeft}>
+                                        <div
+                                            className={styles.cardAvatar}
+                                            style={{ background: getRoleGradient(user.role) }}
+                                        >
+                                            {getInitials(user.name)}
+                                        </div>
+                                        <div className={styles.cardTitle}>
+                                            <h3>{user.name}</h3>
+                                            <span className={styles.cardRole}>
+                                                {getRoleIcon(user.role)}
+                                                {user.role?.name || user.role?.key}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div className={styles.cardHeaderRight}>
+                                        <span
+                                            className={styles.cardStatus}
+                                            style={{
+                                                backgroundColor: user.isActive === false ? '#fee2e2' : '#e0f2e1',
+                                                color: user.isActive === false ? '#dc2626' : '#10b981'
+                                            }}
+                                        >
+                                            {user.isActive === false ? 'Inactive' : 'Active'}
+                                        </span>
+                                        <div className={styles.cardMenu}>
+                                            {/* <button
+                                                className={styles.menuBtn}
+                                                onClick={() => setActiveDropdown(activeDropdown === user._id ? null : user._id)}
+                                            >
+                                                <IoMdMore />
+                                            </button> */}
+                                            {activeDropdown === user._id && (
+                                                <div className={styles.dropdownMenu}>
+                                                    <button onClick={() => window.open(`/admin/users/${user._id}`, '_blank')}>
+                                                        <FaEye /> View Details
+                                                    </button>
+                                                    <button onClick={() => handleEditPermissions(user)}>
+                                                        <FaKey /> Edit Permissions
+                                                    </button>
+                                                    <button onClick={() => handleToggleStatus(user)}>
+                                                        {user.isActive === false ? <FaUnlock /> : <FaLock />}
+                                                        {user.isActive === false ? 'Activate' : 'Deactivate'}
+                                                    </button>
+                                                    <button className={styles.deleteOption} onClick={() => handleDeleteClick(user)}>
+                                                        <FaTrash /> Delete User
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
 
-                        <div className={styles.tableContainer}>
-                            <table className={styles.listingsTable}>
-                                <thead>
-                                    <tr>
-                                        {/* <th>ID</th> */}
-                                        <th>Name</th>
-                                        <th>Role</th>
-                                        <th>Email</th>
-                                        <th>Phone</th>
-                                        {/* <th>Added By</th> */}
-                                        <th>Status</th>
-                                        {/* <th>Views</th> */}
-                                        <th>Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {filteredListings.length === 0 ? (
-                                        <tr>
-                                            <td colSpan="9" className={styles.noData}>
-                                                No listings found
-                                            </td>
-                                        </tr>
-                                    ) : (
-                                        filteredListings.map(listing => (
-                                            <tr key={listing.id}>
-                                                {/* <td className={styles.idCell}>#{listing.id.substring(0, 6)}...</td> */}
-                                                <td className={styles.titleCell}>
-                                                    <strong>{listing.addedByName}</strong>
-                                                </td>
-                                                <td>
-                                                    <span className={styles.categoryBadge}>
-                                                        {listing.role}
-                                                    </span>
-                                                </td>
-                                                <td>{listing.email}</td>
-                                                <td>{listing.phone || 'N/A'}</td>
-                                                {/* <td>
-                                                    <div className={styles.addedByCell}>
-                                                        <div className={`${styles.userIcon} ${listing.addedBy === 'admin' ? styles.adminIcon : styles.managerIcon}`}>
-                                                            {listing.addedBy === 'admin' ? <FaUsers /> : <FaUserTie />}
-                                                        </div>
-                                                        <span>{listing.addedByName}</span>
+                                {/* Card Body */}
+                                <div className={styles.cardBody}>
+                                    <div className={styles.cardInfoGrid}>
+                                        <div className={styles.cardInfoItem}>
+                                            <MdEmail />
+                                            <div>
+                                                <span>Email</span>
+                                                <strong>{user.email}</strong>
+                                            </div>
+                                        </div>
+                                        <div className={styles.cardInfoItem}>
+                                            <MdPhone />
+                                            <div>
+                                                <span>Phone</span>
+                                                <strong>{user.phone || 'N/A'}</strong>
+                                            </div>
+                                        </div>
+                                        <div className={styles.cardInfoItem}>
+                                            <FaUserCog />
+                                            <div>
+                                                <span>Created By</span>
+                                                <strong>{user.createdBy?.name || 'Super Admin'}</strong>
+                                            </div>
+                                        </div>
+                                        <div className={styles.cardInfoItem}>
+                                            <FaCalendarAlt />
+                                            <div>
+                                                <span>Joined</span>
+                                                <strong>{formatDate(user.createdAt)}</strong>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Permissions Section */}
+                                    <div className={styles.cardPermissions}>
+                                        <div className={styles.permissionsHeader}>
+                                            <FaKey />
+                                            <span>Permissions</span>
+                                        </div>
+                                        <div className={styles.permissionsBadges}>
+                                            <span className={styles.customBadge}>
+                                                {user.customPermissions?.length || 0} Custom
+                                            </span>
+                                            {user.deniedPermissions?.length > 0 && (
+                                                <span className={styles.deniedBadge}>
+                                                    <FaTimesCircle />
+                                                    {user.deniedPermissions.length} Denied
+                                                </span>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* Expandable Section */}
+                                    {expandedCard === user._id && (
+                                        <div className={styles.cardExpandable}>
+                                            <div className={styles.divider}></div>
+                                            <div className={styles.additionalInfo}>
+                                                <h4>Additional Information</h4>
+                                                <div className={styles.infoRows}>
+                                                    <div className={styles.infoRow}>
+                                                        <span>User ID:</span>
+                                                        <code>{user._id}</code>
                                                     </div>
-                                                </td> */}
-                                                <td>
-                                                    <select
-                                                        value={listing.status}
-                                                        onChange={(e) => handleStatusChange(listing.id, e.target.value)}
-                                                        className={styles.statusSelect}
-                                                        style={{ borderColor: getStatusColor(listing.status) }}
-                                                    >
-                                                        <option value="pending">Pending</option>
-                                                        <option value="active">Active</option>
-                                                        <option value="rejected">Rejected</option>
-                                                    </select>
-                                                </td>
-                                                {/* <td>
-                                                    <div className={styles.viewsCell}>
-                                                        <FaEye /> {listing.views}
+                                                    <div className={styles.infoRow}>
+                                                        <span>Last Updated:</span>
+                                                        <span>{formatDate(user.updatedAt)}</span>
                                                     </div>
-                                                </td> */}
-                                                <td>
-                                                    <div className={styles.actionButtons}>
-                                                        <button
-                                                            className={styles.viewBtn}
-                                                            onClick={() => alert(`Viewing: ${listing.addedByName}`)}
-                                                        >
-                                                            <FaEye />
-                                                        </button>
-                                                        <button
-                                                            className={styles.editBtn}
-                                                            onClick={() => alert(`Editing: ${listing.addedByName}`)}
-                                                        >
-                                                            <FaEdit />
-                                                        </button>
-                                                        <button
-                                                            className={styles.deleteBtn}
-                                                            onClick={() => handleDeleteListing(listing.id)}
-                                                        >
-                                                            <FaTrash />
-                                                        </button>
+                                                    <div className={styles.infoRow}>
+                                                        <span>Email Verified:</span>
+                                                        <span className={styles.verified}>Yes</span>
                                                     </div>
-                                                </td>
-                                            </tr>
-                                        ))
+                                                </div>
+                                            </div>
+                                        </div>
                                     )}
-                                </tbody>
-                            </table>
+                                </div>
+
+                                {/* Card Footer */}
+                                {/* <div className={styles.cardFooter}>
+                                    <button
+                                        className={styles.expandBtn}
+                                        onClick={() => setExpandedCard(expandedCard === user._id ? null : user._id)}
+                                    >
+                                        {expandedCard === user._id ? 'Show Less' : 'Show More'}
+                                    </button>
+                                    <div className={styles.cardActions}>
+                                        <button
+                                            className={styles.editBtn}
+                                            onClick={() => handleEditPermissions(user)}
+                                            title="Edit Permissions"
+                                        >
+                                            <FaKey />
+                                        </button>
+                                        <button
+                                            className={styles.viewBtn}
+                                            onClick={() => window.open(`/admin/users/${user._id}`, '_blank')}
+                                            title="View Details"
+                                        >
+                                            <FaEye />
+                                        </button>
+                                        <button
+                                            className={styles.deleteBtn}
+                                            onClick={() => handleDeleteClick(user)}
+                                            title="Delete User"
+                                        >
+                                            <FaTrash />
+                                        </button>
+                                    </div>
+                                </div> */}
+                            </div>
+                        ))
+                    )}
+                </div>
+            ) : (
+                /* ============ TABLE VIEW (ALTERNATIVE) ============ */
+                ''
+            )}
+
+            {/* ============ PERMISSIONS MODAL ============ */}
+            {showPermissionsModal && selectedUser && (
+                <div className={styles.modalOverlay}>
+                    <div className={styles.modal}>
+                        <div className={styles.modalHeader}>
+                            <h3>
+                                <FaKey />
+                                Edit Permissions - {selectedUser.name}
+                            </h3>
+                            <button
+                                className={styles.closeBtn}
+                                onClick={() => setShowPermissionsModal(false)}
+                            >
+                                ×
+                            </button>
                         </div>
 
-                        {/* Summary */}
-                        <div className={styles.summaryCard}>
-                            <h3>Summary</h3>
-                            <div className={styles.summaryStats}>
-                                <div className={styles.summaryItem}>
-                                    <span>Total Listings:</span>
-                                    <strong>{stats.total}</strong>
+                        <div className={styles.modalBody}>
+                            <div className={styles.userInfoBar}>
+                                <div className={styles.userAvatarLarge}>
+                                    {getInitials(selectedUser.name)}
                                 </div>
-                                <div className={styles.summaryItem}>
-                                    <span>Admin Listings:</span>
-                                    <strong style={{ color: '#10b981' }}>{stats.admin}</strong>
-                                </div>
-                                <div className={styles.summaryItem}>
-                                    <span>Manager Listings:</span>
-                                    <strong style={{ color: '#f59e0b' }}>{stats.manager}</strong>
-                                </div>
-                                <div className={styles.summaryItem}>
-                                    <span>Active Listings:</span>
-                                    <strong>{listings.filter(l => l.status === 'active').length}</strong>
+                                <div>
+                                    <h4>{selectedUser.name}</h4>
+                                    <p>{selectedUser.email}</p>
+                                    <span className={styles.roleTag}>
+                                        {selectedUser.role?.name}
+                                    </span>
                                 </div>
                             </div>
+
+                            <div className={styles.permissionsEditor}>
+                                {Object.keys(groupedPermissions).map(module => (
+                                    <div key={module} className={styles.permissionModule}>
+                                        <h4>{module.toUpperCase()}</h4>
+                                        <div className={styles.permissionGrid}>
+                                            {groupedPermissions[module].map(perm => (
+                                                <div key={perm._id} className={styles.permissionRow}>
+                                                    <span className={styles.permName}>{perm.name}</span>
+                                                    <div className={styles.permActions}>
+                                                        <label className={`${styles.allowLabel} ${selectedPermissions.includes(perm._id) ? styles.active : ''}`}>
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={selectedPermissions.includes(perm._id)}
+                                                                onChange={() => handlePermissionToggle(perm._id)}
+                                                            />
+                                                            <FaCheckCircle />
+                                                            Allow
+                                                        </label>
+                                                        <label className={`${styles.denyLabel} ${deniedPermissions.includes(perm._id) ? styles.active : ''}`}>
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={deniedPermissions.includes(perm._id)}
+                                                                onChange={() => handleDeniedToggle(perm._id)}
+                                                            />
+                                                            <FaTimesCircle />
+                                                            Deny
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className={styles.modalFooter}>
+                            <button className={styles.cancelBtn} onClick={() => setShowPermissionsModal(false)}>
+                                Cancel
+                            </button>
+                            <button className={styles.saveBtn} onClick={handleSavePermissions} disabled={isAssigning}>
+                                {isAssigning ? 'Saving...' : 'Save Permissions'}
+                            </button>
                         </div>
                     </div>
                 </div>
-            </div>
+            )}
+
+            {/* ============ DELETE CONFIRMATION MODAL ============ */}
+            {showDeleteModal && userToDelete && (
+                <div className={styles.modalOverlay}>
+                    <div className={styles.modal} style={{ maxWidth: '450px' }}>
+                        <div className={styles.modalHeader}>
+                            <h3 style={{ color: '#ef4444' }}>
+                                <FaTrash />
+                                Delete User
+                            </h3>
+                            <button className={styles.closeBtn} onClick={() => setShowDeleteModal(false)}>
+                                ×
+                            </button>
+                        </div>
+
+                        <div className={styles.modalBody}>
+                            <div className={styles.deleteWarning}>
+                                <FaTimesCircle size={48} color="#ef4444" />
+                                <h4>Are you sure?</h4>
+                                <p>
+                                    You are about to delete <strong>{userToDelete.name}</strong>.
+                                    This action cannot be undone.
+                                </p>
+                                <div className={styles.userDetails}>
+                                    <p>Email: {userToDelete.email}</p>
+                                    <p>Role: {userToDelete.role?.name}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className={styles.modalFooter}>
+                            <button className={styles.cancelBtn} onClick={() => setShowDeleteModal(false)}>
+                                Cancel
+                            </button>
+                            <button className={styles.deleteConfirmBtn} onClick={handleConfirmDelete}>
+                                Yes, Delete User
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };
