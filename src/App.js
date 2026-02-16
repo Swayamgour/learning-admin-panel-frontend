@@ -5,7 +5,7 @@ import LoginPage from './pages/LoginPage';
 import DashboardLayout from './pages/DashboardLayout';
 
 import Home from './pages/Home';
-import AddAdmin from './pages/AddAdmin';
+// import AddAdmin from './pages/AddAdmin';
 import AddManager from './pages/AddManager';
 import AddListing from './pages/AddListing';
 
