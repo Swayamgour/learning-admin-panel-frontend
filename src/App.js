@@ -16,6 +16,7 @@ import PlanManagement from './pages/PlanManagement';
 import UserManagement from './pages/users/UserManagement';
 import AdminManagerManagement from './pages/admin-manager/AdminManagerManagement';
 import CreateAdminManagerPage from './pages/admin-manager/CreateAdminManager';
+import CourseManagement from './pages/courses/CourseManagement';
 
 function App() {
   return (
@@ -65,6 +66,10 @@ function App() {
             } />
             <Route path="User-Management" element={<AuthRoute>
               <UserManagement />
+            </AuthRoute>
+            } />
+            <Route path="Courses-Management" element={<AuthRoute>
+              <CourseManagement />
             </AuthRoute>
             } />
             

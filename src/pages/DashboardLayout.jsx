@@ -37,6 +37,7 @@ const DashboardLayout = () => {
         { path: '/Permission-Management', icon: <FaClipboardList />, label: 'Permission Management', sublabel: 'Create new listing' },
         { path: '/Plan-Management', icon: <FaClipboardList />, label: 'Plan Management', sublabel: 'Create new listing' },
         { path: '/User-Management', icon: <FaClipboardList />, label: 'User Management', sublabel: 'Create new listing' },
+        { path: '/Courses-Management', icon: <FaClipboardList />, label: 'Courses Management', sublabel: 'Create new Courses' },
         // { path: '/Add-Admin-create', icon: <FaClipboardList />, label: 'User Management', sublabel: 'Create new listing' },
     ];
 

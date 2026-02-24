@@ -16,6 +16,7 @@ export const api = createApi({
 
     baseQuery: fetchBaseQuery({
         baseUrl: "http://localhost:5000/api/v1/",
+        // baseUrl: "https://learning-admin-panel-backend.onrender.com/api/v1/",
         prepareHeaders: (headers, { getState }) => {
             const token = localStorage.getItem("token");
             if (token) {
@@ -317,48 +318,347 @@ export const api = createApi({
 
         // ==================== 📚 COURSES ====================
 
-        /** ✨ Create new course (Requires permission) */
+        // ============ 📚 COURSE ENDPOINTS ============
+
+        /** ✨ Create new course */
         createCourse: builder.mutation({
             query: (courseData) => ({
-                url: "courses",
-                method: "POST",
+                url: 'courses',
+                method: 'POST',
                 body: courseData,
             }),
-            invalidatesTags: ["Courses"],
+            invalidatesTags: ['Courses'],
         }),
 
-        /** 📋 Get all published courses */
+        /** 📋 Get all courses with filters */
         getAllCourses: builder.query({
             query: (params) => ({
-                url: "courses",
-                params: params || {},
+                url: 'courses',
+                params: {
+                    page: params?.page || 1,
+                    limit: params?.limit || 10,
+                    search: params?.search,
+                    category: params?.category,
+                    level: params?.level,
+                    language: params?.language,
+                    priceMin: params?.priceMin,
+                    priceMax: params?.priceMax,
+                    isFree: params?.isFree,
+                    hasCertificate: params?.hasCertificate,
+                    instructor: params?.instructor,
+                    status: params?.status,
+                    sort: params?.sort || '-createdAt',
+                },
             }),
-            providesTags: ["Courses"],
+            providesTags: (result) =>
+                result
+                    ? [
+                        ...result.data?.courses?.map(({ _id }) => ({ type: 'Courses', id: _id })),
+                        { type: 'Courses', id: 'LIST' },
+                    ]
+                    : [{ type: 'Courses', id: 'LIST' }],
         }),
 
-        /** 📖 Get single course details */
+        /** 📖 Get single course by ID */
         getCourse: builder.query({
             query: (id) => `courses/${id}`,
-            providesTags: (result, error, id) => [{ type: "Courses", id }],
+            providesTags: (result, error, id) => [{ type: 'Courses', id }],
         }),
 
         /** ✏️ Update course */
         updateCourse: builder.mutation({
             query: ({ id, ...data }) => ({
                 url: `courses/${id}`,
-                method: "PATCH",
+                method: 'PATCH',
                 body: data,
             }),
-            invalidatesTags: (result, error, { id }) => [{ type: "Courses", id }],
+            invalidatesTags: (result, error, { id }) => [
+                { type: 'Courses', id },
+                { type: 'Courses', id: 'LIST' },
+            ],
         }),
 
-        /** 🗑️ Delete course */
+        /** 🗑️ Delete course (soft delete/archive) */
         deleteCourse: builder.mutation({
-            query: (id) => ({
+            query: ({ id, permanent }) => ({
                 url: `courses/${id}`,
-                method: "DELETE",
+                method: 'DELETE',
+                params: { permanent },
             }),
-            invalidatesTags: ["Courses"],
+            invalidatesTags: (result, error, { id }) => [
+                { type: 'Courses', id },
+                { type: 'Courses', id: 'LIST' },
+            ],
+        }),
+
+        /** 📢 Publish course */
+        publishCourse: builder.mutation({
+            query: (id) => ({
+                url: `courses/${id}/publish`,
+                method: 'PATCH',
+            }),
+            invalidatesTags: (result, error, id) => [
+                { type: 'Courses', id },
+                { type: 'Courses', id: 'LIST' },
+            ],
+        }),
+
+        /** 👤 Get my created courses */
+        getMyCourses: builder.query({
+            query: (params) => ({
+                url: 'courses/my/list',
+                params: {
+                    page: params?.page || 1,
+                    limit: params?.limit || 10,
+                    status: params?.status,
+                },
+            }),
+            providesTags: ['Courses'],
+        }),
+
+        /** 📊 Get course statistics */
+        getCourseStats: builder.query({
+            query: (id) => `courses/${id}/stats`,
+            providesTags: (result, error, id) => [{ type: 'Courses', id }],
+        }),
+
+        // ============ 📦 MODULE ENDPOINTS ============
+
+        /** ✨ Add module to course */
+        addModule: builder.mutation({
+            query: ({ courseId, ...moduleData }) => ({
+                url: `courses/${courseId}/modules`,
+                method: 'POST',
+                body: moduleData,
+            }),
+            invalidatesTags: (result, error, { courseId }) => [
+                { type: 'Courses', id: courseId },
+                { type: 'Courses', id: 'LIST' },
+            ],
+        }),
+
+        /** 📋 Get all modules of a course */
+        getModules: builder.query({
+            query: (courseId) => `courses/${courseId}/modules`,
+            providesTags: ['Modules'],
+        }),
+
+        /** 📖 Get single module */
+        getModule: builder.query({
+            query: (id) => `modules/${id}`,
+            providesTags: (result, error, id) => [{ type: 'Modules', id }],
+        }),
+
+        /** ✏️ Update module */
+        updateModule: builder.mutation({
+            query: ({ id, ...data }) => ({
+                url: `modules/${id}`,
+                method: 'PATCH',
+                body: data,
+            }),
+            invalidatesTags: (result, error, { id }) => [
+                { type: 'Modules', id },
+                { type: 'Courses', id: 'LIST' },
+            ],
+        }),
+
+        /** 🗑️ Delete module */
+        deleteModule: builder.mutation({
+            query: (id) => ({
+                url: `modules/${id}`,
+                method: 'DELETE',
+            }),
+            invalidatesTags: (result, error, id) => [
+                { type: 'Modules', id },
+                { type: 'Courses', id: 'LIST' },
+            ],
+        }),
+
+        /** 🔄 Reorder modules */
+        reorderModules: builder.mutation({
+            query: ({ courseId, moduleOrders }) => ({
+                url: `courses/${courseId}/reorder-modules`,
+                method: 'PATCH',
+                body: { moduleOrders },
+            }),
+            invalidatesTags: (result, error, { courseId }) => [
+                { type: 'Courses', id: courseId },
+            ],
+        }),
+
+        // ============ 📝 LESSON ENDPOINTS ============
+
+        /** ✨ Add lesson to module */
+        addLesson: builder.mutation({
+            query: ({ moduleId, ...lessonData }) => ({
+                url: `modules/${moduleId}/lessons`,
+                method: 'POST',
+                body: lessonData,
+            }),
+            invalidatesTags: (result, error, { moduleId }) => [
+                { type: 'Modules', id: moduleId },
+                { type: 'Courses', id: 'LIST' },
+            ],
+        }),
+
+        /** 📋 Get all lessons of a module */
+        getLessons: builder.query({
+            query: (moduleId) => `modules/${moduleId}/lessons`,
+            providesTags: ['Lessons'],
+        }),
+
+        /** 📖 Get single lesson */
+        getLesson: builder.query({
+            query: (id) => `lessons/${id}`,
+            providesTags: (result, error, id) => [{ type: 'Lessons', id }],
+        }),
+
+        /** ✏️ Update lesson */
+        updateLesson: builder.mutation({
+            query: ({ id, ...data }) => ({
+                url: `lessons/${id}`,
+                method: 'PATCH',
+                body: data,
+            }),
+            invalidatesTags: (result, error, { id }) => [
+                { type: 'Lessons', id },
+                { type: 'Modules', id: 'LIST' },
+            ],
+        }),
+
+        /** 🗑️ Delete lesson */
+        deleteLesson: builder.mutation({
+            query: (id) => ({
+                url: `lessons/${id}`,
+                method: 'DELETE',
+            }),
+            invalidatesTags: (result, error, id) => [
+                { type: 'Lessons', id },
+                { type: 'Modules', id: 'LIST' },
+            ],
+        }),
+
+        /** 🔄 Reorder lessons */
+        reorderLessons: builder.mutation({
+            query: ({ moduleId, lessonOrders }) => ({
+                url: `modules/${moduleId}/reorder-lessons`,
+                method: 'PATCH',
+                body: { lessonOrders },
+            }),
+            invalidatesTags: (result, error, { moduleId }) => [
+                { type: 'Modules', id: moduleId },
+            ],
+        }),
+
+        // ============ 📁 CATEGORY ENDPOINTS ============
+
+        /** ✨ Create new category */
+        createCategory: builder.mutation({
+            query: (categoryData) => ({
+                url: 'categories',
+                method: 'POST',
+                body: categoryData,
+            }),
+            invalidatesTags: ['Categories'],
+        }),
+
+        /** 📋 Get all categories with filters */
+        getAllCategories: builder.query({
+            query: (params) => ({
+                url: 'categories',
+                params: {
+                    page: params?.page || 1,
+                    limit: params?.limit || 50,
+                    search: params?.search,
+                    isActive: params?.isActive,
+                    isFeatured: params?.isFeatured,
+                    parent: params?.parent,
+                },
+            }),
+            providesTags: (result) =>
+                result
+                    ? [
+                        ...result.data?.categories?.map(({ _id }) => ({ type: 'Categories', id: _id })),
+                        { type: 'Categories', id: 'LIST' },
+                    ]
+                    : [{ type: 'Categories', id: 'LIST' }],
+        }),
+
+        /** 🌳 Get category tree (hierarchical) */
+        getCategoryTree: builder.query({
+            query: () => 'categories/tree',
+            providesTags: ['Categories'],
+        }),
+
+        /** 📖 Get single category by ID */
+        getCategory: builder.query({
+            query: (id) => `categories/${id}`,
+            providesTags: (result, error, id) => [{ type: 'Categories', id }],
+        }),
+
+        /** ✏️ Update category */
+        updateCategory: builder.mutation({
+            query: ({ id, ...data }) => ({
+                url: `categories/${id}`,
+                method: 'PATCH',
+                body: data,
+            }),
+            invalidatesTags: (result, error, { id }) => [
+                { type: 'Categories', id },
+                { type: 'Categories', id: 'LIST' },
+            ],
+        }),
+
+        /** 🗑️ Delete category */
+        deleteCategory: builder.mutation({
+            query: (id) => ({
+                url: `categories/${id}`,
+                method: 'DELETE',
+            }),
+            invalidatesTags: (result, error, id) => [
+                { type: 'Categories', id },
+                { type: 'Categories', id: 'LIST' },
+            ],
+        }),
+
+        /** 📊 Get category statistics */
+        getCategoryStats: builder.query({
+            query: () => 'categories/stats',
+            providesTags: ['Categories'],
+        }),
+
+        /** 🔄 Bulk update categories (order, status) */
+        bulkUpdateCategories: builder.mutation({
+            query: (updates) => ({
+                url: 'categories/bulk/update',
+                method: 'POST',
+                body: { updates },
+            }),
+            invalidatesTags: ['Categories'],
+        }),
+
+        /** ⭐ Toggle category featured status */
+        toggleCategoryFeatured: builder.mutation({
+            query: (id) => ({
+                url: `categories/${id}/toggle-featured`,
+                method: 'PATCH',
+            }),
+            invalidatesTags: (result, error, id) => [
+                { type: 'Categories', id },
+                { type: 'Categories', id: 'LIST' },
+            ],
+        }),
+
+        /** 🔄 Toggle category active status */
+        toggleCategoryStatus: builder.mutation({
+            query: (id) => ({
+                url: `categories/${id}/toggle-status`,
+                method: 'PATCH',
+            }),
+            invalidatesTags: (result, error, id) => [
+                { type: 'Categories', id },
+                { type: 'Categories', id: 'LIST' },
+            ],
         }),
 
         /** 👤 Get my created courses */
@@ -615,7 +915,40 @@ export const {
     useGetCourseQuery,
     useUpdateCourseMutation,
     useDeleteCourseMutation,
+    usePublishCourseMutation,
     useGetMyCoursesQuery,
+    useGetCourseStatsQuery,
+
+
+
+
+    // ============ MODULE EXPORTS ============
+    useAddModuleMutation,
+    useGetModulesQuery,
+    useGetModuleQuery,
+    useUpdateModuleMutation,
+    useDeleteModuleMutation,
+    useReorderModulesMutation,
+
+    // ============ LESSON EXPORTS ============
+    useAddLessonMutation,
+    useGetLessonsQuery,
+    useGetLessonQuery,
+    useUpdateLessonMutation,
+    useDeleteLessonMutation,
+    useReorderLessonsMutation,
+
+    // ============ CATEGORY EXPORTS ============
+    useCreateCategoryMutation,
+    useGetAllCategoriesQuery,
+    useGetCategoryTreeQuery,
+    useGetCategoryQuery,
+    useUpdateCategoryMutation,
+    useDeleteCategoryMutation,
+    useGetCategoryStatsQuery,
+    useBulkUpdateCategoriesMutation,
+    useToggleCategoryFeaturedMutation,
+    useToggleCategoryStatusMutation,
 
     // 📝 Quizzes
     useCreateQuizMutation,
