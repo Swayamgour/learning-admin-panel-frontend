@@ -21,7 +21,7 @@ const CourseForm = ({ mode, course, categories, onClose, onSubmit, isLoading }) 
         description: '',
         category: '',
         level: 'beginner',
-        language: 'english',
+        courseLanguage: 'english',
         price: '',
         discountPrice: '',
         isFree: false,
@@ -34,6 +34,8 @@ const CourseForm = ({ mode, course, categories, onClose, onSubmit, isLoading }) 
         duration: '',
         modules: []
     });
+
+    console.log(formData)
 
     const [thumbnailPreview, setThumbnailPreview] = useState('');
     const [videoPreview, setVideoPreview] = useState('');
@@ -52,7 +54,7 @@ const CourseForm = ({ mode, course, categories, onClose, onSubmit, isLoading }) 
                 description: course.description || '',
                 category: course.category?._id || course.category || '',
                 level: course.level || 'beginner',
-                language: course.language || 'english',
+                courseLanguage: course.courseLanguage || 'english',
                 price: course.price || '',
                 discountPrice: course.discountPrice || '',
                 isFree: course.isFree || false,
@@ -353,16 +355,16 @@ const CourseForm = ({ mode, course, categories, onClose, onSubmit, isLoading }) 
                                 </div>
 
                                 <div className={styles.formGroup}>
-                                    <label>Language</label>
+                                    <label>courseLanguage</label>
                                     <select
-                                        name="language"
-                                        value={formData.language}
+                                        name="courseLanguage"
+                                        value={formData.courseLanguage}
                                         onChange={handleInputChange}
                                     >
-                                        <option value="english">English</option>
-                                        <option value="hindi">Hindi</option>
-                                        <option value="spanish">Spanish</option>
-                                        <option value="french">French</option>
+                                        <option value="English">English</option>
+                                        <option value="Hindi">Hindi</option>
+                                        {/* <option value="spanish">Spanish</option>
+                                        <option value="french">French</option> */}
                                     </select>
                                 </div>
                             </div>

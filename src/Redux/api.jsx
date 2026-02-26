@@ -346,7 +346,7 @@ export const api = createApi({
                     isFree: params?.isFree,
                     hasCertificate: params?.hasCertificate,
                     instructor: params?.instructor,
-                    status: params?.status,
+                    status: 'all',
                     sort: params?.sort || '-createdAt',
                 },
             }),
@@ -863,6 +863,12 @@ export const api = createApi({
                 body: formData,
             }),
         }),
+
+        /** 👤 Get Query of User */
+        QueryData: builder.query({
+            query: () => "contact",
+            providesTags: ["Profile"],
+        }),
     }),
 });
 
@@ -982,4 +988,9 @@ export const {
     useUploadThumbnailMutation,
     useUploadVideoMutation,
     useUploadFileMutation,
+
+    // Query
+
+
+    useQueryDataQuery
 } = api;

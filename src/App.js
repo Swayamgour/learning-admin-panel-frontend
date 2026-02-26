@@ -17,6 +17,7 @@ import UserManagement from './pages/users/UserManagement';
 import AdminManagerManagement from './pages/admin-manager/AdminManagerManagement';
 import CreateAdminManagerPage from './pages/admin-manager/CreateAdminManager';
 import CourseManagement from './pages/courses/CourseManagement';
+import Querry from './pages/Querry';
 
 function App() {
   return (
@@ -72,7 +73,11 @@ function App() {
               <CourseManagement />
             </AuthRoute>
             } />
-            
+            <Route path="Query" element={<AuthRoute>
+              <Querry />
+            </AuthRoute>
+            } />
+
           </Route>
 
         </Routes>

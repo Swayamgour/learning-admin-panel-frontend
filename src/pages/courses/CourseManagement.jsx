@@ -53,6 +53,7 @@ import CourseForm from './CourseForm';
 import CourseDetails from './CourseDetails';
 import CourseFilters from './CourseFilters';
 import CategoryManager from './CategoryManager';
+import CourseCard from './CourseCard';
 
 const CourseManagement = () => {
     const [viewMode, setViewMode] = useState('grid');
@@ -109,7 +110,7 @@ const CourseManagement = () => {
     );
 
     const { data: categoriesData } = useGetAllCategoriesQuery({ limit: 100 });
-    const { data: statsData } = useGetCourseStatsQuery();
+    const { data: statsData } = useGetCourseStatsQuery("699e931f4bf74f9fcb9b424a");
 
     const [createCourse, { isLoading: isCreating }] = useCreateCourseMutation();
     const [updateCourse, { isLoading: isUpdating }] = useUpdateCourseMutation();
@@ -122,7 +123,7 @@ const CourseManagement = () => {
         : coursesData?.data?.courses || [];
 
 
-        console.log(courses)
+    // console.log(courses)
 
     const categories = categoriesData?.data?.categories || [];
     const pagination = {
@@ -262,9 +263,10 @@ const CourseManagement = () => {
                 <div className={styles.statIcon} style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
                     <FaBook />
                 </div>
+                {/* {console.log(coursesData)} */}
                 <div className={styles.statInfo}>
                     <span className={styles.statLabel}>Total Courses</span>
-                    <span className={styles.statValue}>{stats.total || 0}</span>
+                    <span className={styles.statValue}>{coursesData?.results || 0}</span>
                 </div>
             </div>
             <div className={styles.statCard}>
@@ -383,16 +385,16 @@ const CourseManagement = () => {
                     </button>
                 </div>
 
-                <button
+                {/* <button
                     className={styles.categoryBtn}
                     onClick={() => setShowCategoryManager(true)}
                 >
                     <MdCategory /> Categories
-                </button>
+                </button> */}
 
-                <button className={styles.refreshBtn} onClick={refetch}>
+                {/* <button className={styles.refreshBtn} onClick={refetch}>
                     <TbRefresh />
-                </button>
+                </button> */}
 
                 <button
                     className={styles.createBtn}
@@ -474,9 +476,9 @@ const CourseManagement = () => {
                                     <span className={styles.freeBadge}>Free</span>
                                 ) : (
                                     <span className={styles.price}>
-                                        ${course.price}
+                                        ₹{course.price}
                                         {course.discountPrice && (
-                                            <span className={styles.discount}>${course.discountPrice}</span>
+                                            <span className={styles.discount}>₹ {course.discountPrice}</span>
                                         )}
                                     </span>
                                 )}
@@ -532,13 +534,13 @@ const CourseManagement = () => {
                                         {course.status === 'published' ? <FaToggleOff /> : <FaToggleOn />}
                                     </button>
                                     <div className={styles.tableMenu}>
-                                        <button
+                                        {/* <button
                                             className={styles.menuBtn}
                                             onClick={() => setActiveDropdown(activeDropdown === course._id ? null : course._id)}
                                         >
                                             <HiOutlineDotsVertical />
-                                        </button>
-                                        {activeDropdown === course._id && (
+                                        </button> */}
+                                        {/* {activeDropdown === course._id && (
                                             <div className={styles.dropdownMenu}>
                                                 <button onClick={() => handleDuplicateCourse(course)}>
                                                     <FaCopy /> Duplicate
@@ -557,7 +559,7 @@ const CourseManagement = () => {
                                                     <FaTrash /> Delete
                                                 </button>
                                             </div>
-                                        )}
+                                        )} */}
                                     </div>
                                 </div>
                             </td>
@@ -571,7 +573,7 @@ const CourseManagement = () => {
     // Grid View
     const renderGridView = () => (
         <div className={styles.courseGrid}>
-            {/* {courses?.map(course => (
+            {courses?.map(course => (
                 <CourseCard
                     key={course._id}
                     course={course}
@@ -591,7 +593,7 @@ const CourseManagement = () => {
                     onDuplicate={() => handleDuplicateCourse(course)}
                     onPublish={() => handlePublishCourse(course._id)}
                 />
-            ))} */}
+            ))}
         </div>
     );
 
@@ -737,7 +739,7 @@ const CourseManagement = () => {
             {renderStatsCards()}
 
             {/* Tabs */}
-            {renderTabs()}
+            {/* {renderTabs()} */}
 
             {/* Filter Bar */}
             {renderFilterBar()}
@@ -813,12 +815,12 @@ const CourseManagement = () => {
                                 <FaExclamationTriangle size={48} color="#ef4444" />
                                 <h4>Are you sure?</h4>
                                 <p>
-                                    You are about to delete <strong>{selectedCourse.title}</strong>
+                                    You are about to Republic <strong>{selectedCourse.title}</strong>
                                 </p>
-                                <p className={styles.deleteConsequences}>
+                                {/* <p className={styles.deleteConsequences}>
                                     This action cannot be undone. This will permanently delete the course
                                     and all its modules and lessons.
-                                </p>
+                                </p> */}
                             </div>
                         </div>
                         <div className={styles.modalFooter}>
@@ -833,7 +835,7 @@ const CourseManagement = () => {
                                 onClick={() => handleDeleteCourse(selectedCourse._id)}
                                 disabled={isDeleting}
                             >
-                                {isDeleting ? 'Deleting...' : 'Yes, Delete Course'}
+                                {isDeleting ? 'Republicing...' : 'Republic Course'}
                             </button>
                         </div>
                     </div>

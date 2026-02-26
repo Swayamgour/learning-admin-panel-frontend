@@ -1,0 +1,101 @@
+/* =========================
+   Query Admin Page Styles
+========================= */
+
+.query-page {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: #333;
+    width: 100%;
+}
+
+.query-page h3 {
+    font-weight: 600;
+    color: #222;
+}
+
+/* Table Card Effect */
+.query-page .table-responsive {
+    background: #ffffff;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.05);
+}
+
+/* Table */
+.query-page table {
+    margin-bottom: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    width: 100%;
+}
+
+/* Table Header */
+.query-page thead {
+    background: var(--thm-gradient4);
+    color: #fff;
+}
+
+.query-page thead th {
+    font-weight: 500;
+    font-size: 14px;
+    padding: 14px;
+    border: none;
+}
+
+/* Table Body */
+.query-page tbody td {
+    vertical-align: middle;
+    font-size: 14px;
+    padding: 12px;
+    text-align: center;
+    border-color: #f1f1f1;
+}
+
+/* Hover Effect */
+.query-page tbody tr {
+    transition: all 0.3s ease;
+}
+
+.query-page tbody tr:hover {
+    background-color: #f8f9ff;
+    transform: scale(1.01);
+}
+
+/* Badge Styling */
+.query-page .badge {
+    padding: 6px 10px;
+    font-size: 12px;
+    border-radius: 20px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+}
+
+/* Message Cell */
+.query-page td:nth-child(6) {
+    max-width: 220px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Empty Alert */
+.query-page .alert-info {
+    border-radius: 8px;
+    font-weight: 500;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .query-page .table-responsive {
+        padding: 10px;
+    }
+
+    .query-page table {
+        font-size: 13px;
+    }
+
+    .query-page thead th,
+    .query-page tbody td {
+        padding: 8px;
+    }
+}
