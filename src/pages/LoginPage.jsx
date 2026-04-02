@@ -260,9 +260,9 @@ const LoginPage = () => {
               <label htmlFor="password" className={styles.label}>
                 Password
               </label>
-              <Link to="/forgot-password" className={styles.forgotLink}>
+              {/* <Link to="/forgot-password" className={styles.forgotLink}>
                 Forgot password?
-              </Link>
+              </Link> */}
             </div>
             <div className={styles.inputWrapper}>
               <FaLock className={styles.inputIcon} />
